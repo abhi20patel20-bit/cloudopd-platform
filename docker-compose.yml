@@ -1,0 +1,47 @@
+services:
+  cloudwatch-app:
+    build:
+      context: ./backend
+    container_name: cloudwatch-app
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+    expose:
+      - "9000"
+    depends_on:
+      - cloudwatch-mysql
+      - cloudwatch-redis
+
+  cloudwatch-nginx:
+    image: nginx:latest
+    container_name: cloudwatch-nginx
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./backend/docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - cloudwatch-app
+
+  cloudwatch-mysql:
+    image: mysql:8.0
+    container_name: cloudwatch-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: cloudwatch_lite
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: cloudwatch
+      MYSQL_PASSWORD: password
+    ports:
+      - "3306:3306"
+    volumes:
+      - cloudwatch-mysql-data:/var/lib/mysql
+
+  cloudwatch-redis:
+    image: redis:latest
+    container_name: cloudwatch-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  cloudwatch-mysql-data:

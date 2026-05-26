@@ -1,5 +1,7 @@
 FROM php:8.3-fpm
 
+WORKDIR /var/www/html
+
 RUN apt-get update && apt-get install -y \
     git \
     curl \
@@ -16,10 +18,15 @@ RUN pecl install redis && docker-php-ext-enable redis
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-WORKDIR /var/www
-
 COPY . .
 
 RUN composer install
+
+RUN mkdir -p storage/framework/views \
+    storage/framework/cache \
+    storage/framework/sessions \
+    bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
 
 CMD ["php-fpm"]
