@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\HealthCheckController;
+use App\Http\Controllers\Api\IncidentController;
 use App\Http\Controllers\Api\MonitoredServiceController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,4 +28,6 @@ Route::middleware('auth:api')->group(function () {
     Route::apiResource('monitored-services', MonitoredServiceController::class);
     Route::post('/monitored-services/{monitoredService}/run-check', [HealthCheckController::class, 'run']);
 
+    Route::get('/incidents', [IncidentController::class, 'index']);
+    Route::get('/incidents/{incident}', [IncidentController::class, 'show']);
 });

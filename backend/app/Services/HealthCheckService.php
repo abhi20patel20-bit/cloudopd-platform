@@ -6,9 +6,15 @@ use App\Models\HealthCheck;
 use App\Models\MonitoredService;
 use Illuminate\Support\Facades\Http;
 use Throwable;
+use App\Services\IncidentService;
 
 class HealthCheckService
 {
+    public function __construct(
+        private IncidentService $incidentService
+    ) {
+    }
+
     public function run(MonitoredService $monitoredService): HealthCheck
     {
         $startedAt = microtime(true);
@@ -34,6 +40,8 @@ class HealthCheckService
                 'status' => $isSuccessful ? 'operational' : 'down',
             ]);
 
+            $this->incidentService->handleHealthCheckResult($monitoredService, $healthCheck);
+
             return $healthCheck;
         } catch (Throwable $exception) {
             $responseTimeMs = (int) ((microtime(true) - $startedAt) * 1000);
@@ -50,6 +58,8 @@ class HealthCheckService
             $monitoredService->update([
                 'status' => 'down',
             ]);
+
+            $this->incidentService->handleHealthCheckResult($monitoredService, $healthCheck);
 
             return $healthCheck;
         }
