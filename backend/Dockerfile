@@ -29,4 +29,12 @@ RUN mkdir -p storage/framework/views \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
+ARG UID=1000
+ARG GID=1000
+
+RUN groupadd -g ${GID} laravel \
+    && useradd -u ${UID} -g laravel -m laravel
+
+USER laravel
+
 CMD ["php-fpm"]
