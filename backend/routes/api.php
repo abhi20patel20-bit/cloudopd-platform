@@ -30,4 +30,6 @@ Route::middleware('auth:api')->group(function () {
 
     Route::get('/incidents', [IncidentController::class, 'index']);
     Route::get('/incidents/{incident}', [IncidentController::class, 'show']);
+
+    Route::post('/monitored-services/{monitoredService}/dispatch-check', [HealthCheckController::class, 'dispatch']);
 });
