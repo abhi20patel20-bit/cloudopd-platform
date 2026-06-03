@@ -7,7 +7,11 @@ use App\Http\Controllers\Api\MonitoredServiceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', function () {
-    return response()->json(['status' => 'ok']);
+    return response()->json([
+        'status' => 'ok',
+        'service' => 'cloudops-platform-api',
+        'timestamp' => now()->toISOString(),
+    ]);
 });
 Route::get('/version', function () {
     return response()->json(['version' => '1.0.0']);
