@@ -3,9 +3,12 @@ import { onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useServicesStore } from '@/stores/services';
+import { ref } from 'vue';
+
 
 const route = useRoute();
 const servicesStore = useServicesStore();
+const runningCheck = ref(false);
 
 onMounted(() => {
   servicesStore.fetchService(route.params.id);
@@ -16,6 +19,30 @@ const statusClass = (status) => {
     operational: 'badge-success',
     down: 'badge-danger',
     unknown: 'badge-muted',
+  }[status] || 'badge-muted';
+};
+
+const runCheck = async () => {
+  runningCheck.value = true;
+
+  await servicesStore.runHealthCheck(route.params.id);
+
+  runningCheck.value = false;
+};
+
+const severityClass = (severity) => {
+  return {
+    low: 'badge-info',
+    medium: 'badge-warning',
+    high: 'badge-danger',
+    critical: 'badge-critical',
+  }[severity] || 'badge-muted';
+};
+
+const incidentStatusClass = (status) => {
+  return {
+    open: 'badge-danger',
+    resolved: 'badge-success',
   }[status] || 'badge-muted';
 };
 </script>
@@ -35,6 +62,15 @@ const statusClass = (status) => {
         <span :class="['badge', statusClass(servicesStore.selectedService.status)]">
           {{ servicesStore.selectedService.status }}
         </span>
+        <div class="top-actions">
+          <span :class="['badge', statusClass(servicesStore.selectedService.status)]">
+            {{ servicesStore.selectedService.status }}
+          </span>
+
+          <button @click="runCheck" :disabled="runningCheck">
+            {{ runningCheck ? 'Running check...' : 'Run Check Now' }}
+          </button>
+        </div>
       </div>
 
       <div class="grid">
@@ -74,7 +110,7 @@ const statusClass = (status) => {
 
           <tbody>
             <tr
-              v-for="check in servicesStore.selectedService.health_checks"
+              v-for="check in [...servicesStore.selectedService.health_checks].sort((a, b) => new Date(b.checked_at) - new Date(a.checked_at))"
               :key="check.id"
             >
               <td>{{ check.status_code || 'N/A' }}</td>
@@ -110,8 +146,19 @@ const statusClass = (status) => {
               :key="incident.id"
             >
               <td>{{ incident.title }}</td>
-              <td>{{ incident.severity }}</td>
-              <td>{{ incident.status }}</td>
+
+              <td>
+                <span :class="['badge', severityClass(incident.severity)]">
+                  {{ incident.severity }}
+                </span>
+              </td>
+
+              <td>
+                <span :class="['badge', incidentStatusClass(incident.status)]">
+                  {{ incident.status }}
+                </span>
+              </td>
+
               <td>{{ incident.started_at }}</td>
               <td>{{ incident.resolved_at || 'N/A' }}</td>
             </tr>
@@ -123,6 +170,42 @@ const statusClass = (status) => {
 </template>
 
 <style scoped>
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.top-actions button {
+  background: #2563eb;
+  color: white;
+  border: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.top-actions button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.badge-info {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-critical {
+  background: #7f1d1d;
+  color: white;
+}
+
 .detail {
   display: flex;
   flex-direction: column;

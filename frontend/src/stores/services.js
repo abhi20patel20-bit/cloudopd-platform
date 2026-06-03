@@ -37,5 +37,25 @@ export const useServicesStore = defineStore('services', {
         this.loading = false;
       }
     },
+
+    async runHealthCheck(id) {
+      this.error = null;
+
+      try {
+        await api.post(`/monitored-services/${id}/dispatch-check`);
+
+        await this.fetchService(id);
+
+        await this.fetchServices();
+
+        return true;
+      } catch (error) {
+        this.error =
+          error.response?.data?.message ||
+          'Failed to run health check';
+
+        return false;
+      }
+    },
   },
 });
